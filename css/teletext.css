@@ -125,6 +125,10 @@ body.no-crt .screen::after { display: none; }
 
 .remote .fast button { color: rgba(0, 0, 0, 0.55); font-size: 13px; }
 
+/* the button the arrow keys have moved to */
+.remote button:focus { outline: none; }
+.remote button.hl { outline: 2px solid #0ff; outline-offset: 2px; color: #fff; }
+
 .remote .fast button { min-width: 44px; border: none; }
 .remote .red { background: #d00; }
 .remote .green { background: #0b0; }

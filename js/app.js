@@ -278,10 +278,10 @@
     const k = e.key;
     const c = e.code;
     if (/^[0-9]$/.test(k)) return k;
-    if (k === 'ArrowUp' || k === 'PageUp' || k === '+') return 'up';
-    if (k === 'ArrowDown' || k === 'PageDown' || k === '-') return 'down';
-    if (k === 'ArrowLeft') return 'prev';
-    if (k === 'ArrowRight') return 'next';
+    if (k === 'PageUp' || k === '+') return 'up';
+    if (k === 'PageDown' || k === '-') return 'down';
+    if (c === 'BracketLeft') return 'prev';
+    if (c === 'BracketRight') return 'next';
     if (c === 'KeyR' || k === 'F1') return 'f0';
     if (c === 'KeyG' || k === 'F2') return 'f1';
     if (c === 'KeyY' || c === 'KeyZ' || k === 'F3') return 'f2'; // Z: same spot as Y on QWERTZ layouts
@@ -293,12 +293,84 @@
     return null;
   }
 
+  /* ---------- moving a highlight over the remote with the arrow keys ---------- */
+
+  const remoteEl = document.getElementById('remote');
+  const remoteButtons = () => [...remoteEl.querySelectorAll('button[data-k]')];
+  let hl = null; // the highlighted remote button
+
+  function highlight(b) {
+    if (hl) hl.classList.remove('hl');
+    hl = b;
+    if (b) {
+      b.classList.add('hl');
+      b.focus({ preventScroll: true });
+    } else if (remoteEl.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
+  }
+
+  /** Left/right step through the buttons in order; up/down go to the nearest button in the row above/below. */
+  function moveHighlight(dir) {
+    const all = remoteButtons();
+    if (!hl || !all.includes(hl)) return highlight(all.find((b) => b.dataset.k === '1') || all[0]);
+    const i = all.indexOf(hl);
+    if (dir === 'left') return highlight(all[(i - 1 + all.length) % all.length]);
+    if (dir === 'right') return highlight(all[(i + 1) % all.length]);
+    const r = hl.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    let best = null;
+    let bestScore = Infinity;
+    for (const b of all) {
+      if (b === hl) continue;
+      const q = b.getBoundingClientRect();
+      const dy = q.top + q.height / 2 - cy;
+      if (dir === 'down' ? dy < r.height / 2 : dy > -r.height / 2) continue;
+      const score = Math.abs(dy) * 3 + Math.abs(q.left + q.width / 2 - cx);
+      if (score < bestScore) {
+        best = b;
+        bestScore = score;
+      }
+    }
+    if (best) highlight(best);
+  }
+
+  const ARROWS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
+
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (ARROWS[e.key]) {
+      e.preventDefault();
+      moveHighlight(ARROWS[e.key]);
+      return;
+    }
+    if (e.key === 'Enter' || e.key === ' ') {
+      // handled here (not by the browser) so a focused button isn't pressed twice
+      if (hl) {
+        e.preventDefault();
+        press(hl.dataset.k);
+      }
+      return;
+    }
+    if (e.key === 'Escape') {
+      highlight(null);
+      return;
+    }
     const k = keyToRemote(e);
     if (!k) return;
     e.preventDefault();
     press(k);
+  });
+
+  // Tabbing to a button or clicking it moves the highlight there too.
+  remoteEl.addEventListener('focusin', (e) => {
+    const b = e.target.closest('button[data-k]');
+    if (b && b !== hl) {
+      if (hl) hl.classList.remove('hl');
+      hl = b;
+      b.classList.add('hl');
+    }
   });
 
   screen.addEventListener('click', (e) => {
@@ -306,7 +378,7 @@
     if (a) follow(a.dataset.link);
   });
 
-  document.getElementById('remote').addEventListener('click', (e) => {
+  remoteEl.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-k]');
     if (b) press(b.dataset.k);
   });

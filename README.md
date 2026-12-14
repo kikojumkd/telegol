@@ -30,7 +30,8 @@ Leagues: 310 Premier League, 320 Championship, 330 Serie A, 340 La Liga, 350 Lig
 ## Controls
 
 - Digits `0`-`9`: type a page number. You can also click any page number on screen.
-- Up/Down: next/previous page. Left/Right: previous/next subpage.
+- Arrow keys: move a highlight around the on-screen remote. Enter (or Space) presses the highlighted button; Esc hides the highlight.
+- PgUp/PgDn (or `+`/`-`): next/previous page. `[` / `]`: previous/next subpage.
 - `R` `G` `Y` `C`: the coloured fastext links on the bottom row.
 - `H`: hold the page. `S`: scanlines on/off. `I`: index. `L`: switch between English and Macedonian.
 - The remote control under the screen does the same things. Each key press also presses the matching remote button on screen, so you can watch the remote as you type.
