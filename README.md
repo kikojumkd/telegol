@@ -33,7 +33,7 @@ Leagues: 310 Premier League, 320 Championship, 330 Serie A, 340 La Liga, 350 Lig
 - Up/Down: next/previous page. Left/Right: previous/next subpage.
 - `R` `G` `Y` `C`: the coloured fastext links on the bottom row.
 - `H`: hold the page. `S`: scanlines on/off. `I`: index. `L`: switch between English and Macedonian.
-- The remote control under the screen does the same things.
+- The remote control under the screen does the same things. Each key press also presses the matching remote button on screen, so you can watch the remote as you type.
 - URLs like `/#310` link straight to a page. Add `?lang=mk` for the Macedonian version, e.g. `/?lang=mk#360`.
 
 ## How it works

@@ -120,7 +120,10 @@ body.no-crt .screen::after { display: none; }
   touch-action: manipulation;
 }
 .remote button:hover { background: #363636; color: #fff; }
-.remote button:active { transform: translateY(1px); }
+.remote button:active,
+.remote button.pressed { transform: translateY(2px); filter: brightness(1.45); box-shadow: 0 0 0 2px #ff0; }
+
+.remote .fast button { color: rgba(0, 0, 0, 0.55); font-size: 13px; }
 
 .remote .fast button { min-width: 44px; border: none; }
 .remote .red { background: #d00; }

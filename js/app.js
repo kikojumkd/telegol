@@ -243,37 +243,8 @@
 
   /* ---------- input ---------- */
 
-  document.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    const k = e.key;
-    // Letter shortcuts use the physical key (e.code), so they also work on a Cyrillic keyboard layout.
-    const c = e.code;
-    if (/^[0-9]$/.test(k)) digit(k);
-    else if (k === 'ArrowUp' || k === 'PageUp' || k === '+') step(1);
-    else if (k === 'ArrowDown' || k === 'PageDown' || k === '-') step(-1);
-    else if (k === 'ArrowRight') setSub(S.sub + 1);
-    else if (k === 'ArrowLeft') setSub(S.sub - 1);
-    else if (c === 'KeyR' || k === 'F1') fastext(0);
-    else if (c === 'KeyG' || k === 'F2') fastext(1);
-    else if (c === 'KeyY' || c === 'KeyZ' || k === 'F3') fastext(2); // Z: same spot as Y on QWERTZ layouts
-    else if (c === 'KeyC' || c === 'KeyB' || k === 'F4') fastext(3);
-    else if (c === 'KeyH') toggleHold();
-    else if (c === 'KeyS') toggleScanlines();
-    else if (c === 'KeyI' || k === 'Home') go(100);
-    else if (c === 'KeyL') toggleLang();
-    else return;
-    e.preventDefault();
-  });
-
-  screen.addEventListener('click', (e) => {
-    const a = e.target.closest('[data-link]');
-    if (a) follow(a.dataset.link);
-  });
-
-  document.getElementById('remote').addEventListener('click', (e) => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    const k = b.dataset.k;
+  /** What each remote button does. The keyboard and mouse both go through here. */
+  function remoteAction(k) {
     if (/^[0-9]$/.test(k)) digit(k);
     else if (k === 'up') step(1);
     else if (k === 'down') step(-1);
@@ -284,6 +255,60 @@
     else if (k === 'crt') toggleScanlines();
     else if (k === 'lang') toggleLang();
     else if (k.startsWith('f')) fastext(Number(k.slice(1)));
+  }
+
+  /** Press a remote button: it visibly goes down, then its action runs. */
+  function press(k) {
+    const b = document.querySelector(`#remote button[data-k="${k}"]`);
+    if (b) {
+      b.classList.remove('pressed');
+      void b.offsetWidth; // restart the press animation on repeated presses
+      b.classList.add('pressed');
+      clearTimeout(b.pressTimer);
+      b.pressTimer = setTimeout(() => b.classList.remove('pressed'), 180);
+    }
+    remoteAction(k);
+  }
+
+  /**
+   * Keyboard -> remote button. Letters use the physical key (e.code),
+   * so they also work on a Cyrillic keyboard layout.
+   */
+  function keyToRemote(e) {
+    const k = e.key;
+    const c = e.code;
+    if (/^[0-9]$/.test(k)) return k;
+    if (k === 'ArrowUp' || k === 'PageUp' || k === '+') return 'up';
+    if (k === 'ArrowDown' || k === 'PageDown' || k === '-') return 'down';
+    if (k === 'ArrowLeft') return 'prev';
+    if (k === 'ArrowRight') return 'next';
+    if (c === 'KeyR' || k === 'F1') return 'f0';
+    if (c === 'KeyG' || k === 'F2') return 'f1';
+    if (c === 'KeyY' || c === 'KeyZ' || k === 'F3') return 'f2'; // Z: same spot as Y on QWERTZ layouts
+    if (c === 'KeyC' || c === 'KeyB' || k === 'F4') return 'f3';
+    if (c === 'KeyH') return 'hold';
+    if (c === 'KeyS') return 'crt';
+    if (c === 'KeyI' || k === 'Home') return 'index';
+    if (c === 'KeyL') return 'lang';
+    return null;
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = keyToRemote(e);
+    if (!k) return;
+    e.preventDefault();
+    press(k);
+  });
+
+  screen.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-link]');
+    if (a) follow(a.dataset.link);
+  });
+
+  document.getElementById('remote').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-k]');
+    if (b) press(b.dataset.k);
   });
 
   window.addEventListener('popstate', () => {
