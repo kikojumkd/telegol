@@ -392,8 +392,10 @@
 
   let measure = null;
   function layout() {
-    const availW = stage.clientWidth;
-    const availH = stage.clientHeight;
+    // only the space inside the stage's padding is free for the screen
+    const cs = getComputedStyle(stage);
+    const availW = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const availH = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     // 4:3 on wide screens; taller characters on portrait phones.
     const aspect = Math.min(4 / 3, Math.max(0.78, availW / availH));
     let w = Math.min(availW, availH * aspect);

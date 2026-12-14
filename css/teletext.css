@@ -34,6 +34,7 @@ body {
 
 .screen {
   position: relative;
+  flex-shrink: 0; /* keep the exact size app.js sets, or the text gets clipped */
   background: #000;
   overflow: hidden;
   border-radius: 6px;
