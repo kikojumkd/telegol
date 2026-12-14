@@ -2,6 +2,7 @@
  * Page definitions. Each page's build(ctx) returns
  *   { pages: Page[] (subpages), fastext: [4 items], refresh: seconds, actions: {name: fn} }
  * Row 0 (the header) is drawn by app.js; pages draw rows 1-24.
+ * All visible text comes from i18n.js through t().
  */
 (function () {
   'use strict';
@@ -9,21 +10,20 @@
   const { Page, sextant } = window.Teletext;
   const { LEAGUES } = window.Data;
   const D = window.Data;
-
-  const BRAND = 'TELEGOL';
+  const I = window.I18N;
+  const t = I.t;
 
   /* ---------- small helpers ---------- */
 
+  const len = (s) => Array.from(String(s)).length;
   const fit = (s, n) => Array.from(String(s == null ? '' : s)).slice(0, n).join('');
   const padL = (s, n) => String(s == null ? '' : s).padStart(n);
   const RED_CARD = sextant(4 | 16); // narrow lower-left block, like the cards on old teletext
 
-  const DAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
-  const MONTHS = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST',
-    'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
-  const longDate = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  const longDate = (d) => `${t('days')[d.getDay()]} ${d.getDate()} ${t('months')[d.getMonth()]}`;
   const today = () => D.isoDay(new Date());
   const hhmm = (d) => `${D.pad2(d.getHours())}:${D.pad2(d.getMinutes())}`;
+  const fx = (key, target) => (typeof target === 'number' ? { label: t(key), page: target } : { label: t(key), act: target });
 
   function titleBand(p, left, right, fg = 'y', bg = 'b') {
     p.bg(1, bg).dh(1);
@@ -34,6 +34,15 @@
   function stampSubpages(pages, row) {
     if (pages.length < 2) return;
     pages.forEach((p, i) => p.right(row, 39, `${i + 1}/${pages.length}`, { fg: 'w' }));
+  }
+
+  /** Write [text, colour] pieces one after another, separated by spaces. */
+  function segments(p, row, col, parts) {
+    let c = col;
+    for (const [text, fg] of parts) {
+      p.text(row, c, text, { fg });
+      c += len(text) + 1;
+    }
   }
 
   /**
@@ -71,19 +80,21 @@
   /* ---------- match rendering ---------- */
 
   const isLive = (ev) => ev.state === 'in';
-  const scoreText = (ev) => (ev.home.score == null || ev.state === 'pre' ? 'v' : `${ev.home.score}-${ev.away.score}`);
+  const scoreText = (ev) => (ev.home.score == null || ev.state === 'pre' ? t('vs') : `${ev.home.score}-${ev.away.score}`);
   const statusColor = (ev) => (isLive(ev) ? 'g' : ev.state === 'pre' ? 'c' : 'w');
+  const statusText = (ev) => I.status(ev.status);
 
   function scorerLines(ev, side, width) {
     const byName = new Map();
     for (const g of ev.goals.filter((x) => x.side === side)) {
       if (!byName.has(g.name)) byName.set(g.name, []);
-      byName.get(g.name).push(g.min + (g.tag === 'pen' ? 'p' : g.tag));
+      const tag = g.tag === 'pen' ? t('tagPen') : g.tag === 'og' ? t('tagOg') : '';
+      byName.get(g.name).push(g.min + tag);
     }
     const lines = [];
     for (const [name, mins] of byName) {
       const m = mins.join(',');
-      const room = Math.max(4, width - m.length - 1);
+      const room = Math.max(4, width - len(m) - 1);
       lines.push(fit(`${fit(name, room)} ${m}`, width));
     }
     return lines;
@@ -97,15 +108,15 @@
     return {
       h,
       draw(p, r) {
-        const hn = fit(ev.home.name, 14);
-        const an = fit(ev.away.name, 14);
+        const hn = fit(I.team(ev.home.name), 14);
+        const an = fit(I.team(ev.away.name), 14);
         p.text(r, 0, hn, { fg: 'c' });
-        redCards(p, r, Array.from(hn).length, ev.reds.home, 14);
+        redCards(p, r, len(hn), ev.reds.home, 14);
         const sc = scoreText(ev);
-        p.text(r, 15 + Math.floor((5 - sc.length) / 2), sc, { fg: isLive(ev) ? 'y' : 'w' });
+        p.text(r, 15 + Math.floor((5 - len(sc)) / 2), sc, { fg: isLive(ev) ? 'y' : 'w' });
         p.text(r, 20, an, { fg: 'c' });
-        redCards(p, r, 20 + Array.from(an).length, ev.reds.away, 34);
-        p.right(r, 39, ev.status, { fg: statusColor(ev) });
+        redCards(p, r, 20 + len(an), ev.reds.away, 34);
+        p.right(r, 39, statusText(ev), { fg: statusColor(ev) });
         homeLines.forEach((l, i) => p.text(r + 1 + i, 0, l, { fg: 'w' }));
         awayLines.forEach((l, i) => p.text(r + 1 + i, 20, l, { fg: 'w' }));
       },
@@ -114,14 +125,14 @@
 
   /** One-line format: HOME-AWAY score status. */
   function compactRow(p, r, ev) {
-    const hn = fit(ev.home.name, 13);
-    const an = fit(ev.away.name, 13);
+    const hn = fit(I.team(ev.home.name), 13);
+    const an = fit(I.team(ev.away.name), 13);
     p.text(r, 0, hn, { fg: 'w' });
-    redCards(p, r, Array.from(hn).length, ev.reds.home, 12);
+    redCards(p, r, len(hn), ev.reds.home, 12);
     p.text(r, 13, '-' + an, { fg: 'w' });
-    redCards(p, r, 14 + Array.from(an).length, ev.reds.away, 27);
+    redCards(p, r, 14 + len(an), ev.reds.away, 27);
     p.text(r, 28, scoreText(ev), { fg: isLive(ev) ? 'y' : 'c' });
-    p.right(r, 39, ev.status, { fg: statusColor(ev) });
+    p.right(r, 39, statusText(ev), { fg: statusColor(ev) });
   }
 
   function leagueHeading(L) {
@@ -130,7 +141,7 @@
       noGap: true,
       headerOnly: true,
       draw(p, r) {
-        p.text(r, 0, L.name, { fg: 'g' });
+        p.text(r, 0, fit(I.leagueName(L), 36), { fg: 'g' });
         p.text(r, 37, String(L.page), { fg: 'w', link: L.page });
       },
     };
@@ -150,10 +161,11 @@
 
   function footerStatus(p, anyLive, refresh) {
     if (anyLive) {
-      p.text(23, 0, 'LIVE', { fg: 'g', flash: true });
-      p.text(23, 5, `updating every ${refresh}s`, { fg: 'w' });
+      const w = t('liveWord');
+      p.text(23, 0, w, { fg: 'g', flash: true });
+      p.text(23, len(w) + 1, t('updating', refresh), { fg: 'w' });
     } else {
-      p.text(23, 0, `Updated ${hhmm(new Date())}`, { fg: 'c' });
+      p.text(23, 0, t('updated', hhmm(new Date())), { fg: 'c' });
     }
   }
 
@@ -174,38 +186,39 @@
       const live = all.filter(isLive);
       const recent = all.filter((e) => e.state === 'post').reverse();
       const p = new Page();
-      p.banner(1, BRAND, 'y', 'b');
-      p.dh(5).text(5, 1, 'LIVE SCORES FROM ACROSS EUROPE', { fg: 'w' });
+      p.banner(1, t('brand'), 'y', 'b');
+      p.dh(5).text(5, 1, fit(t('headline'), 34), { fg: 'w' });
       p.text(5, 36, '301', { fg: 'y', link: 301 });
 
       const left = [
-        ['LIVE NOW', 301], ["TODAY'S MATCHES", 302], ['FOOTBALL INDEX', 300],
-        ['PREMIER TABLE', 311], ['CHAMPIONS TABLE', 371], ['HELP & KEYS', 199],
+        ['liveNow', 301], ['todaysMatches', 302], ['footballIndex', 300],
+        ['premierTable', 311], ['championsTable', 371], ['helpKeys', 199],
       ];
-      left.forEach(([name, n], i) => {
-        p.text(8 + i, 0, name, { fg: 'c', link: n });
+      left.forEach(([key, n], i) => {
+        p.text(8 + i, 0, fit(t(key), 15), { fg: 'c', link: n });
         p.text(8 + i, 16, String(n), { fg: 'w', link: n });
       });
+      // language switch
+      p.text(15, 0, t('otherLang'), { fg: 'y', link: 'a:lang' });
+
       LEAGUES.forEach((L, i) => {
-        p.text(8 + i, 21, L.short, { fg: 'c', link: L.page });
+        p.text(8 + i, 21, fit(I.leagueShort(L), 15), { fg: 'c', link: L.page });
         p.text(8 + i, 37, String(L.page), { fg: 'w', link: L.page });
       });
 
       const show = (live.length ? live : recent).slice(0, 4);
       if (show.length) {
-        p.text(18, 0, live.length ? `IN PLAY NOW (${live.length})` : 'LATEST RESULTS', { fg: 'g' });
-        p.text(18, 32, 'MORE', { fg: 'c', link: live.length ? 301 : 302 });
-        p.text(18, 37, live.length ? '301' : '302', { fg: 'w', link: live.length ? 301 : 302 });
+        const more = live.length ? 301 : 302;
+        p.text(18, 0, live.length ? t('inPlayNow', live.length) : t('latestResults'), { fg: 'g' });
+        p.right(18, 35, t('more'), { fg: 'c', link: more });
+        p.text(18, 37, String(more), { fg: 'w', link: more });
         show.forEach((ev, i) => compactRow(p, 19 + i, ev));
       }
 
-      p.bg(23, 'b').center(23, `${BRAND}: the beautiful game in text`, { fg: 'y' });
+      p.bg(23, 'b').center(23, t('slogan'), { fg: 'y' });
       return {
         pages: [p],
-        fastext: [
-          { label: 'Live', page: 301 }, { label: 'Today', page: 302 },
-          { label: 'Football', page: 300 }, { label: 'Help', page: 199 },
-        ],
+        fastext: [fx('fxLive', 301), fx('fxToday', 302), fx('fxFootball', 300), fx('fxHelp', 199)],
         refresh: live.length ? 30 : 120,
       };
     },
@@ -215,35 +228,17 @@
   PAGES[199] = {
     async build() {
       const p = new Page();
-      titleBand(p, 'HELP & KEYS', '', 'w', 'r');
-      const lines = [
-        ['y', 'KEYBOARD'],
-        ['w', ' 0-9         type a page number'],
-        ['w', ' UP / DOWN   next / previous page'],
-        ['w', ' LEFT/RIGHT  previous / next subpage'],
-        ['w', ' R G Y C     the coloured fastext keys'],
-        ['w', ' H           hold page (stop updates)'],
-        ['w', ' S           CRT scanlines on / off'],
-        ['w', ' I           index, page 100'],
-        ['', ''],
-        ['y', 'MOUSE / TOUCH'],
-        ['w', ' Click any page number, or use the'],
-        ['w', ' remote control under the screen.'],
-        ['', ''],
-        ['y', 'SCORES'],
-        ['w', ' 9p = penalty   82og = own goal'],
-        ['w', ' Scores in yellow are live.'],
-      ];
-      lines.forEach(([fg, t], i) => fg && p.text(4 + i, 1, t, { fg }));
-      p.text(20, 2, RED_CARD, { fg: 'r' });
-      p.text(20, 4, 'red card', { fg: 'w' });
-      p.text(22, 1, 'Data: ESPN public feeds', { fg: 'c' });
+      titleBand(p, t('helpTitle'), '', 'w', 'r');
+      const lines = t('helpLines');
+      lines.forEach(([fg, text], i) => fg && p.text(4 + i, 1, text, { fg }));
+      const r = 4 + lines.length + 1;
+      p.text(r, 2, RED_CARD, { fg: 'r' });
+      p.text(r, 4, t('redCard'), { fg: 'w' });
+      p.text(r + 2, 1, t('dataSources'), { fg: 'c' });
+      p.right(r + 2, 38, t('langButton'), { fg: 'y', link: 'a:lang' });
       return {
         pages: [p],
-        fastext: [
-          { label: 'Live', page: 301 }, { label: 'Today', page: 302 },
-          { label: 'Football', page: 300 }, { label: 'Index', page: 100 },
-        ],
+        fastext: [fx('fxLive', 301), fx('fxToday', 302), fx('fxFootball', 300), fx('fxIndex', 100)],
       };
     },
   };
@@ -252,29 +247,26 @@
   PAGES[300] = {
     async build() {
       const p = new Page();
-      p.banner(1, 'FOOTBALL', 'g', 'b');
-      p.text(5, 1, 'LIVE NOW, ALL LEAGUES', { fg: 'c', link: 301 });
+      p.banner(1, t('footballBanner'), 'g', 'b');
+      p.text(5, 1, t('liveAllLeagues'), { fg: 'c', link: 301 });
       p.text(5, 36, '301', { fg: 'w', link: 301 });
-      p.text(6, 1, "TODAY'S MATCHES", { fg: 'c', link: 302 });
+      p.text(6, 1, t('todaysMatches'), { fg: 'c', link: 302 });
       p.text(6, 36, '302', { fg: 'w', link: 302 });
 
-      p.text(8, 1, 'COMPETITION', { fg: 'y' });
-      p.text(8, 24, 'SCORES', { fg: 'y' });
-      p.text(8, 32, 'TABLE', { fg: 'y' });
+      p.text(8, 1, fit(t('compHdr'), 22), { fg: 'y' });
+      p.text(8, 24, t('scoresHdr'), { fg: 'y' });
+      p.text(8, 32, t('tableHdr'), { fg: 'y' });
       LEAGUES.forEach((L, i) => {
         const r = 10 + i;
-        p.text(r, 1, fit(L.name, 23), { fg: 'c', link: L.page });
+        p.text(r, 1, fit(I.leagueName(L), 23), { fg: 'c', link: L.page });
         p.text(r, 25, String(L.page), { fg: 'w', link: L.page });
         p.text(r, 33, String(L.page + 1), { fg: 'w', link: L.page + 1 });
       });
-      p.text(20, 1, 'Scores pages update automatically', { fg: 'g' });
-      p.text(21, 1, 'while matches are in play.', { fg: 'g' });
+      p.text(20, 1, t('autoUpdate1'), { fg: 'g' });
+      p.text(21, 1, t('autoUpdate2'), { fg: 'g' });
       return {
         pages: [p],
-        fastext: [
-          { label: 'Live', page: 301 }, { label: 'Today', page: 302 },
-          { label: 'Premier', page: 310 }, { label: 'Index', page: 100 },
-        ],
+        fastext: [fx('fxLive', 301), fx('fxToday', 302), fx('fxPremier', 310), fx('fxIndex', 100)],
       };
     },
   };
@@ -289,27 +281,29 @@
       let subtitle;
       if (anyLive) {
         blocks = compactBlocks(liveGroups);
-        subtitle = 'MATCHES IN PLAY';
+        subtitle = t('matchesInPlay');
       } else {
         const upcoming = groups.map((g) => ({ league: g.league, events: g.events.filter((e) => e.state === 'pre') }));
         blocks = compactBlocks(upcoming);
-        subtitle = blocks.length ? 'NOTHING IN PLAY - COMING UP TODAY' : 'NO MORE MATCHES TODAY';
+        subtitle = blocks.length ? t('nothingInPlay') : t('noMoreToday');
       }
       const pages = paginate(blocks, 4, 22, () => {
         const p = new Page();
-        titleBand(p, 'LIVE NOW', 'ALL LEAGUES', 'w', 'r');
+        titleBand(p, t('liveTitle'), t('allLeagues'), 'w', 'r');
         p.text(3, 0, subtitle, { fg: anyLive ? 'g' : 'y' });
         footerStatus(p, anyLive, 30);
         return p;
       });
-      if (!blocks.length) pages[0].text(5, 0, "See 302 for today's results.", { fg: 'w' }).text(5, 4, '302', { fg: 'c', link: 302 });
+      if (!blocks.length) {
+        const s = t('seeToday');
+        pages[0].text(5, 0, s, { fg: 'w' });
+        const at = Array.from(s).join('').indexOf('302');
+        if (at >= 0) pages[0].text(5, len(s.slice(0, at)), '302', { fg: 'c', link: 302 });
+      }
       stampSubpages(pages, 3);
       return {
         pages,
-        fastext: [
-          { label: 'Today', page: 302 }, { label: 'Football', page: 300 },
-          { label: 'Premier', page: 310 }, { label: 'Index', page: 100 },
-        ],
+        fastext: [fx('fxToday', 302), fx('fxFootball', 300), fx('fxPremier', 310), fx('fxIndex', 100)],
         refresh: 30,
       };
     },
@@ -323,7 +317,7 @@
       const groups = await D.allLeagues(D.isoDay(day));
       const anyLive = groups.some((g) => g.events.some(isLive));
       const blocks = compactBlocks(groups);
-      const sub = offset === 0 ? "TODAY'S MATCHES" : offset === -1 ? "YESTERDAY'S RESULTS" : offset === 1 ? "TOMORROW'S FIXTURES" : 'ALL MATCHES';
+      const sub = offset === 0 ? t('todaysMatches') : offset === -1 ? t('yesterday') : offset === 1 ? t('tomorrow') : t('allMatches');
       const pages = paginate(blocks, 4, 22, () => {
         const p = new Page();
         titleBand(p, longDate(day), '', 'w', 'b');
@@ -331,14 +325,11 @@
         footerStatus(p, anyLive, 60);
         return p;
       });
-      if (!blocks.length) pages[0].text(5, 0, 'NO MATCHES IN THESE COMPETITIONS', { fg: 'w' });
+      if (!blocks.length) pages[0].text(5, 0, t('noMatchesComps'), { fg: 'w' });
       stampSubpages(pages, 3);
       return {
         pages,
-        fastext: [
-          { label: 'Prev day', act: 'prev' }, { label: 'Next day', act: 'next' },
-          { label: 'Live', page: 301 }, { label: 'Index', page: 100 },
-        ],
+        fastext: [fx('fxPrevDay', 'prev'), fx('fxNextDay', 'next'), fx('fxLive', 301), fx('fxIndex', 100)],
         refresh: anyLive ? 60 : 180,
         actions: {
           prev: () => { ctx.state.todayOffset = offset - 1; },
@@ -357,31 +348,29 @@
         const shown = sb.cursor;
         const byRound = sb.kind === 'round';
         const anyLive = sb.events.some(isLive);
-        const sub = byRound ? `ROUND ${shown}` : shown === today() ? "TODAY'S MATCHES" : longDate(D.parseDay(shown));
+        const sub = byRound ? t('round', shown) : shown === today() ? t('todaysMatches') : longDate(D.parseDay(shown));
         const pages = paginate(sb.events.map(matchBlock), 4, 22, () => {
           const p = new Page();
-          titleBand(p, L.name, 'SCORES', L.fg, L.bg);
+          titleBand(p, I.leagueName(L), t('scoresTitle'), L.fg, L.bg);
           p.text(3, 0, sub, { fg: 'g' });
           footerStatus(p, anyLive, 30);
           return p;
         });
         if (!sb.events.length) {
-          pages[0].text(5, 0, byRound ? 'NO MATCHES FOUND FOR THIS ROUND' : 'NO MATCHES ON THIS DAY', { fg: 'w' });
-          pages[0].text(7, 0, 'Press', { fg: 'w' }).text(7, 6, 'RED', { fg: 'r' }).text(7, 10, 'or', { fg: 'w' })
-            .text(7, 13, 'GREEN', { fg: 'g' }).text(7, 19, 'for other matchdays', { fg: 'w' });
+          pages[0].text(5, 0, byRound ? t('noMatchesRound') : t('noMatchesDay'), { fg: 'w' });
+          segments(pages[0], 7, 0, t('pressRedGreen'));
         }
-        if (byRound && D.SDB_FREE) pages.forEach((p) => p.right(23, 39, 'Free feed: 5 max', { fg: 'm' }));
+        if (byRound && D.SDB_FREE) pages.forEach((p) => p.right(23, 39, t('freeFeed5'), { fg: 'm' }));
         stampSubpages(pages, 3);
         const move = (dir) => async () => {
           const c = await D.adjacent(L, shown, dir);
           if (c) cursors[L.code] = c;
         };
-        const unit = byRound ? 'rnd' : 'day';
         return {
           pages,
           fastext: [
-            { label: `Prev ${unit}`, act: 'prev' }, { label: `Next ${unit}`, act: 'next' },
-            { label: 'Table', page: L.page + 1 }, { label: 'Football', page: 300 },
+            fx(byRound ? 'fxPrevRnd' : 'fxPrevDay', 'prev'), fx(byRound ? 'fxNextRnd' : 'fxNextDay', 'next'),
+            fx('fxTable', L.page + 1), fx('fxFootball', 300),
           ],
           refresh: anyLive ? 30 : 120,
           actions: { prev: move(-1), next: move(1) },
@@ -391,7 +380,7 @@
 
     PAGES[L.page + 1] = {
       async build() {
-        const { groups, note } = await D.standings(L);
+        const { groups, limited } = await D.standings(L);
         const blocks = [];
         const multi = groups.length > 1;
         groups.forEach((g) => {
@@ -403,31 +392,28 @@
               draw(p, r) {
                 const zebra = i % 2 ? 'c' : 'w';
                 p.text(r, 0, padL(e.rank, 2), { fg: 'w' });
-                p.text(r, 3, fit(e.name, 15), { fg: zebra });
+                p.text(r, 3, fit(I.team(e.name), 15), { fg: zebra });
                 p.text(r, 19, `${padL(e.p, 2)} ${padL(e.w, 2)} ${padL(e.d, 2)} ${padL(e.l, 2)} ${padL(e.gd, 4)}`, { fg: 'w' });
                 p.text(r, 36, padL(e.pts, 3), { fg: 'y' });
               },
             });
           });
         });
-        const pages = paginate(blocks, 4, note ? 22 : 23, () => {
+        const pages = paginate(blocks, 4, limited ? 22 : 23, () => {
           const p = new Page();
-          titleBand(p, L.name, 'TABLE', L.fg, L.bg);
-          p.text(3, 0, ' #  TEAM', { fg: 'y' });
-          p.text(3, 19, ' P  W  D  L   GD', { fg: 'y' });
-          p.text(3, 36, 'PTS', { fg: 'y' });
-          if (note) p.text(23, 0, note, { fg: 'm' });
+          titleBand(p, I.leagueName(L), t('tableTitle'), L.fg, L.bg);
+          p.text(3, 0, t('tableTeam'), { fg: 'y' });
+          p.text(3, 19, t('tableCols'), { fg: 'y' });
+          p.text(3, 36, t('tablePts'), { fg: 'y' });
+          if (limited) p.text(23, 0, t('freeTop5'), { fg: 'm' });
           return p;
         });
         // subpage counter goes in the title band on tables (row 3 is the column header)
-        if (pages.length > 1) pages.forEach((p, i) => p.right(1, 38, `TABLE ${i + 1}/${pages.length}`, { fg: "w" }));
+        if (pages.length > 1) pages.forEach((p, i) => p.right(1, 38, t('tablePage', i + 1, pages.length), { fg: 'w' }));
         const next = LEAGUES[(idx + 1) % LEAGUES.length];
         return {
           pages,
-          fastext: [
-            { label: 'Scores', page: L.page }, { label: 'Next tbl', page: next.page + 1 },
-            { label: 'Football', page: 300 }, { label: 'Index', page: 100 },
-          ],
+          fastext: [fx('fxScores', L.page), fx('fxNextTbl', next.page + 1), fx('fxFootball', 300), fx('fxIndex', 100)],
           refresh: 600,
         };
       },
@@ -436,28 +422,26 @@
 
   /* ---------- special pages ---------- */
 
+  const basicFastext = () => [fx('fxIndex', 100), fx('fxFootball', 300), fx('fxLive', 301), fx('fxHelp', 199)];
+
   function notFound(num) {
     const p = new Page();
-    titleBand(p, `PAGE ${num}`, '', 'w', 'r');
-    p.text(5, 1, 'This page is not in transmission.', { fg: 'w' });
-    p.text(7, 1, 'Main index', { fg: 'c', link: 100 }).text(7, 16, '100', { fg: 'w', link: 100 });
-    p.text(8, 1, 'Football', { fg: 'c', link: 300 }).text(8, 16, '300', { fg: 'w', link: 300 });
-    return { pages: [p], fastext: [{ label: 'Index', page: 100 }, { label: 'Football', page: 300 }, { label: 'Live', page: 301 }, { label: 'Help', page: 199 }] };
+    titleBand(p, t('pageN', num), '', 'w', 'r');
+    p.text(5, 1, t('notInTransmission'), { fg: 'w' });
+    p.text(7, 1, t('mainIndex'), { fg: 'c', link: 100 }).text(7, 16, '100', { fg: 'w', link: 100 });
+    p.text(8, 1, t('football'), { fg: 'c', link: 300 }).text(8, 16, '300', { fg: 'w', link: 300 });
+    return { pages: [p], fastext: basicFastext() };
   }
 
   function errorPage(num, err) {
     const p = new Page();
-    titleBand(p, 'SERVICE INTERRUPTED', '', 'y', 'r');
-    p.text(5, 1, `Page ${num} could not be received.`, { fg: 'w' });
-    p.text(7, 1, 'Check your connection. The page will', { fg: 'w' });
-    p.text(8, 1, 'try again automatically.', { fg: 'w' });
+    titleBand(p, t('serviceInterrupted'), '', 'y', 'r');
+    p.text(5, 1, t('couldNotReceive', num), { fg: 'w' });
+    p.text(7, 1, t('checkConn1'), { fg: 'w' });
+    p.text(8, 1, t('checkConn2'), { fg: 'w' });
     p.text(10, 1, fit(String((err && err.message) || err), 38), { fg: 'r' });
-    return {
-      pages: [p],
-      fastext: [{ label: 'Index', page: 100 }, { label: 'Football', page: 300 }, { label: 'Live', page: 301 }, { label: 'Help', page: 199 }],
-      refresh: 30,
-    };
+    return { pages: [p], fastext: basicFastext(), refresh: 30 };
   }
 
-  window.Pages = { PAGES, notFound, errorPage, BRAND };
+  window.Pages = { PAGES, notFound, errorPage };
 })();

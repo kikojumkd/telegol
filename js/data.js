@@ -197,7 +197,7 @@
         entries.sort((a, b) => a.rank - b.rank);
         return { name: NAME(g.name), entries };
       });
-      return { groups, note: '' };
+      return { groups, limited: false };
     },
   };
 
@@ -281,7 +281,7 @@
         pts: t.intPoints,
       }));
       entries.sort((a, b) => a.rank - b.rank);
-      return { groups: [{ name: '', entries }], note: SDB_FREE ? 'Free data feed: top 5 only' : '' };
+      return { groups: [{ name: '', entries }], limited: SDB_FREE };
     },
   };
 

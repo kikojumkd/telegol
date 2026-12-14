@@ -6,7 +6,8 @@
   'use strict';
 
   const { Page, COLS, ROWS, render } = window.Teletext;
-  const { PAGES, notFound, errorPage, BRAND } = window.Pages;
+  const { PAGES, notFound, errorPage } = window.Pages;
+  const I = window.I18N;
 
   const screen = document.getElementById('screen');
   const stage = document.getElementById('stage');
@@ -40,8 +41,6 @@
 
   /* ---------- header row ---------- */
 
-  const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const p2 = (n) => String(n).padStart(2, '0');
 
   function drawHeader() {
@@ -52,10 +51,10 @@
     else if (S.entry) left = 'P' + S.entry.padEnd(3, '-');
     else left = 'P' + (S.target || S.cur || 100);
     const counter = S.target ? S.roll : S.cur || 100;
-    const date = `${DOW[now.getDay()]} ${p2(now.getDate())} ${MON[now.getMonth()]}`;
+    const date = `${I.t('dowShort')[now.getDay()]} ${p2(now.getDate())} ${I.t('monShort')[now.getMonth()]}`;
     const time = `${p2(now.getHours())}:${p2(now.getMinutes())}/${p2(now.getSeconds())}`;
     h.text(0, 1, left, { fg: S.hold ? 'r' : S.entry ? 'g' : 'w' });
-    h.text(0, 6, `${BRAND} ${counter}`, { fg: 'w' });
+    h.text(0, 6, `${I.t('brand')} ${counter}`, { fg: 'w' });
     h.right(0, 39 - time.length - 1, date, { fg: 'w' });
     h.right(0, 39, time, { fg: 'y' });
     render(h, rowEls, 0, 0);
@@ -152,7 +151,7 @@
     S.target = null;
     apply(num, result, false);
     drawHeader();
-    document.title = `${num} ${BRAND}`;
+    document.title = `${num} ${I.t('brand')}`;
   }
 
   /** Re-fetch the current page quietly, keeping the subpage. */
@@ -181,7 +180,8 @@
 
   function follow(link) {
     if (!link) return;
-    if (link.startsWith('a:')) runAction(link.slice(2));
+    if (link === 'a:lang') toggleLang();
+    else if (link.startsWith('a:')) runAction(link.slice(2));
     else go(link);
   }
 
@@ -224,6 +224,18 @@
     drawHeader();
   }
 
+  function toggleLang() {
+    I.toggle();
+    updateLangButton();
+    drawHeader();
+    if (S.cur) go(S.cur, { push: false, minWait: 300 });
+  }
+
+  function updateLangButton() {
+    const b = document.querySelector('#remote [data-k="lang"]');
+    if (b) b.textContent = I.t('langButton');
+  }
+
   function toggleScanlines() {
     document.body.classList.toggle('no-crt');
     try { localStorage.setItem('crt', document.body.classList.contains('no-crt') ? '0' : '1'); } catch (e) { /* ignore */ }
@@ -234,18 +246,21 @@
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key;
+    // Letter shortcuts use the physical key (e.code), so they also work on a Cyrillic keyboard layout.
+    const c = e.code;
     if (/^[0-9]$/.test(k)) digit(k);
     else if (k === 'ArrowUp' || k === 'PageUp' || k === '+') step(1);
     else if (k === 'ArrowDown' || k === 'PageDown' || k === '-') step(-1);
     else if (k === 'ArrowRight') setSub(S.sub + 1);
     else if (k === 'ArrowLeft') setSub(S.sub - 1);
-    else if (k === 'r' || k === 'R' || k === 'F1') fastext(0);
-    else if (k === 'g' || k === 'G' || k === 'F2') fastext(1);
-    else if (k === 'y' || k === 'Y' || k === 'F3') fastext(2);
-    else if (k === 'c' || k === 'C' || k === 'b' || k === 'B' || k === 'F4') fastext(3);
-    else if (k === 'h' || k === 'H') toggleHold();
-    else if (k === 's' || k === 'S') toggleScanlines();
-    else if (k === 'i' || k === 'I' || k === 'Home') go(100);
+    else if (c === 'KeyR' || k === 'F1') fastext(0);
+    else if (c === 'KeyG' || k === 'F2') fastext(1);
+    else if (c === 'KeyY' || c === 'KeyZ' || k === 'F3') fastext(2); // Z: same spot as Y on QWERTZ layouts
+    else if (c === 'KeyC' || c === 'KeyB' || k === 'F4') fastext(3);
+    else if (c === 'KeyH') toggleHold();
+    else if (c === 'KeyS') toggleScanlines();
+    else if (c === 'KeyI' || k === 'Home') go(100);
+    else if (c === 'KeyL') toggleLang();
     else return;
     e.preventDefault();
   });
@@ -267,6 +282,7 @@
     else if (k === 'hold') toggleHold();
     else if (k === 'index') go(100);
     else if (k === 'crt') toggleScanlines();
+    else if (k === 'lang') toggleLang();
     else if (k.startsWith('f')) fastext(Number(k.slice(1)));
   });
 
@@ -308,6 +324,7 @@
 
   (document.fonts ? document.fonts.load('20px Bedstead') : Promise.resolve()).catch(() => {}).then(() => {
     layout();
+    updateLangButton();
     drawHeader();
     const n = Number(location.hash.slice(1));
     go(n >= 100 && n <= 899 ? n : 100, { push: false, minWait: 900 });

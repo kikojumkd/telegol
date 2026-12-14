@@ -32,14 +32,15 @@ Leagues: 310 Premier League, 320 Championship, 330 Serie A, 340 La Liga, 350 Lig
 - Digits `0`-`9`: type a page number. You can also click any page number on screen.
 - Up/Down: next/previous page. Left/Right: previous/next subpage.
 - `R` `G` `Y` `C`: the coloured fastext links on the bottom row.
-- `H`: hold the page. `S`: scanlines on/off. `I`: index.
+- `H`: hold the page. `S`: scanlines on/off. `I`: index. `L`: switch between English and Macedonian.
 - The remote control under the screen does the same things.
-- URLs like `/#310` link straight to a page.
+- URLs like `/#310` link straight to a page. Add `?lang=mk` for the Macedonian version, e.g. `/?lang=mk#360`.
 
 ## How it works
 
 - `js/teletext.js`: a 40×25 character screen with the 8 teletext colours, double-height rows, flashing text and block-mosaic banners built from Unicode sextant characters.
 - `js/data.js`: reads ESPN's public JSON scoreboard and standings feeds. These need no key and allow browser requests. ESPN does not carry the Macedonian First League, so that league comes from [TheSportsDB](https://www.thesportsdb.com). Its free test key only returns 5 matches per round and the top 5 of the table, with no live minutes or scorers. A paid key in `SPORTSDB_KEY` removes those limits, but anyone can read the key in the page source. Responses are cached for a short time.
+- `js/i18n.js`: English and Macedonian (Cyrillic) text, plus Cyrillic names for Macedonian clubs. Other club and player names stay in plain Latin letters in both languages. To add a Macedonian club name, add it to `MK_TEAMS`.
 - `js/pages.js`: the page layouts.
 - `js/app.js`: navigation, the rolling page counter in the header, subpage rotation and auto refresh. Pages with live matches refresh every 30 seconds.
 
