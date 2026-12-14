@@ -2,6 +2,10 @@
 
 Live football scores and tables in the style of 1990s TV teletext. It is plain HTML, CSS and JavaScript, with no build step and no dependencies.
 
+## Look
+
+The page shows a walnut-veneer colour TV from around 1990 on a sideboard, with a remote beside it. The CRT effects are scanlines, a colour-dot mask, phosphor glow, curved glass and the power-on/off animation. The animations are switched off for people who ask their system for reduced motion. When you change `index.html`, `css/` or `js/`, raise the `?v=` number in `index.html` so browsers fetch the new files.
+
 ## Run it
 
 Serve the folder with any static web server, for example:
@@ -32,7 +36,7 @@ Leagues: 310 Premier League, 320 Championship, 330 Serie A, 340 La Liga, 350 Lig
 - Digits `0`-`9`: type a page number. You can also click any page number on screen.
 - Up/Down: next/previous page. Left/Right: previous/next subpage.
 - `R` `G` `Y` `C`: the coloured fastext links on the bottom row.
-- `H`: hold the page. `S`: scanlines on/off. `I`: index. `L`: switch between English and Macedonian.
+- `H`: hold the page. `S`: scanlines on/off. `I`: index. `L`: switch between English and Macedonian. `P`: switch the TV off and on.
 - The remote control under the screen does the same things.
 - URLs like `/#310` link straight to a page. Add `?lang=mk` for the Macedonian version, e.g. `/?lang=mk#360`.
 

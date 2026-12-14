@@ -3,46 +3,79 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#1d211e">
   <meta name="description" content="Live football scores and tables, teletext style.">
   <title>TELEGOL</title>
   <link rel="preload" href="fonts/bedstead.otf" as="font" type="font/otf" crossorigin>
-  <link rel="stylesheet" href="css/teletext.css">
+  <link rel="stylesheet" href="css/teletext.css?v=4">
 </head>
 <body>
-  <main id="stage">
-    <div id="screen" class="screen" aria-live="polite"></div>
-  </main>
+  <div class="room">
+    <main id="stage">
+      <div class="tv" id="tv">
+        <div class="cabinet">
+          <div class="front">
+            <div class="bezel">
+              <div class="glass">
+                <div class="picture">
+                  <div id="screen" class="screen" aria-live="polite"></div>
+                </div>
+              </div>
+            </div>
+            <div class="speaker" aria-hidden="true"></div>
+          </div>
+          <div class="strip">
+            <span class="badge">TELEGOL</span>
+            <span class="model">Colour teletext</span>
+            <div class="controls">
+              <button data-k="down" title="Previous page" aria-label="Previous page">&minus;</button>
+              <button data-k="up" title="Next page" aria-label="Next page">+</button>
+              <span class="led" aria-hidden="true"></span>
+              <button data-k="power" class="power" title="Power (P)" aria-label="Power"></button>
+            </div>
+          </div>
+        </div>
+        <div class="feet" aria-hidden="true"><span></span><span></span></div>
+      </div>
+    </main>
 
-  <nav id="remote" class="remote" aria-label="Remote control">
-    <div class="pad">
-      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
-      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
-      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
-      <button data-k="0">0</button>
-    </div>
-    <div class="pad nav">
-      <button data-k="down" title="Previous page (Down)">P&minus;</button>
-      <button data-k="up" title="Next page (Up)">P+</button>
-      <button data-k="prev" title="Previous subpage (Left)">&#9664;</button>
-      <button data-k="next" title="Next subpage (Right)">&#9654;</button>
-      <button data-k="index" title="Index page 100 (I)">100</button>
-      <button data-k="hold" title="Hold page (H)">HOLD</button>
-      <button data-k="crt" title="Scanlines on/off (S)">CRT</button>
-      <button data-k="lang" title="English / Македонски (L)">МК</button>
-    </div>
-    <div class="pad fast">
-      <button data-k="f0" class="red" title="Red (R)" aria-label="Red"></button>
-      <button data-k="f1" class="green" title="Green (G)" aria-label="Green"></button>
-      <button data-k="f2" class="yellow" title="Yellow (Y)" aria-label="Yellow"></button>
-      <button data-k="f3" class="cyan" title="Cyan (C)" aria-label="Cyan"></button>
-    </div>
-  </nav>
+    <nav id="remote" class="remote" aria-label="Remote control">
+      <div class="r-head">
+        <span class="ir" aria-hidden="true"></span>
+        <button data-k="power" class="r-power" title="Power (P)" aria-label="Power"></button>
+      </div>
+      <div class="r-digits">
+        <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+        <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+        <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+        <button data-k="0" class="zero">0</button>
+      </div>
+      <div class="r-pad">
+        <button data-k="up" class="up" title="Next page (Up)" aria-label="Next page">P+</button>
+        <button data-k="prev" class="left" title="Previous subpage (Left)" aria-label="Previous subpage">&#9664;</button>
+        <button data-k="index" class="mid" title="Index page 100 (I)">100</button>
+        <button data-k="next" class="right" title="Next subpage (Right)" aria-label="Next subpage">&#9654;</button>
+        <button data-k="down" class="down" title="Previous page (Down)" aria-label="Previous page">P&minus;</button>
+      </div>
+      <div class="r-misc">
+        <button data-k="hold" title="Hold page (H)">HOLD</button>
+        <button data-k="crt" title="Scanlines on/off (S)">SCAN</button>
+        <button data-k="lang" title="English / Македонски (L)">МК</button>
+      </div>
+      <div class="r-fast">
+        <button data-k="f0" class="red" title="Red (R)" aria-label="Red"></button>
+        <button data-k="f1" class="green" title="Green (G)" aria-label="Green"></button>
+        <button data-k="f2" class="yellow" title="Yellow (Y)" aria-label="Yellow"></button>
+        <button data-k="f3" class="cyan" title="Cyan (C)" aria-label="Cyan"></button>
+      </div>
+      <span class="r-brand" aria-hidden="true">TELEGOL</span>
+    </nav>
+  </div>
 
-  <script src="js/teletext.js"></script>
-  <script src="js/i18n.js"></script>
-  <script src="js/data.js"></script>
-  <script src="js/pages.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/teletext.js?v=4"></script>
+  <script src="js/i18n.js?v=4"></script>
+  <script src="js/data.js?v=4"></script>
+  <script src="js/pages.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
 </body>
 </html>

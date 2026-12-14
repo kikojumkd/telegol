@@ -11,6 +11,8 @@
 
   const screen = document.getElementById('screen');
   const stage = document.getElementById('stage');
+  const tv = document.getElementById('tv');
+  let powered = true;
   const rowEls = [];
   for (let r = 0; r < ROWS; r++) {
     const d = document.createElement('div');
@@ -224,6 +226,41 @@
     drawHeader();
   }
 
+  /* ---------- power ---------- */
+
+  let bootTimer = null;
+  function boot() {
+    tv.classList.remove('booting');
+    void tv.offsetWidth; // restart the animation
+    tv.classList.add('booting');
+    clearTimeout(bootTimer);
+    bootTimer = setTimeout(() => tv.classList.remove('booting'), 1200);
+  }
+
+  function powerOn() {
+    powered = true;
+    tv.classList.remove('off');
+    boot();
+    go(S.cur || 100, { push: false, minWait: 800 });
+  }
+
+  function powerOff() {
+    powered = false;
+    S.nav++; // drop any page still loading
+    stopRoll();
+    S.target = null;
+    S.entry = '';
+    clearTimeout(rotateTimer);
+    clearTimeout(refreshTimer);
+    tv.classList.remove('booting');
+    tv.classList.add('off');
+  }
+
+  function togglePower() {
+    if (powered) powerOff();
+    else powerOn();
+  }
+
   function toggleLang() {
     I.toggle();
     updateLangButton();
@@ -248,6 +285,15 @@
     const k = e.key;
     // Letter shortcuts use the physical key (e.code), so they also work on a Cyrillic keyboard layout.
     const c = e.code;
+    if (c === 'KeyP') {
+      togglePower();
+      e.preventDefault();
+      return;
+    }
+    if (!powered) {
+      if (/^[0-9]$/.test(k)) { powerOn(); e.preventDefault(); }
+      return;
+    }
     if (/^[0-9]$/.test(k)) digit(k);
     else if (k === 'ArrowUp' || k === 'PageUp' || k === '+') step(1);
     else if (k === 'ArrowDown' || k === 'PageDown' || k === '-') step(-1);
@@ -267,13 +313,19 @@
 
   screen.addEventListener('click', (e) => {
     const a = e.target.closest('[data-link]');
-    if (a) follow(a.dataset.link);
+    if (a && powered) follow(a.dataset.link);
   });
 
-  document.getElementById('remote').addEventListener('click', (e) => {
-    const b = e.target.closest('button');
+  // Buttons on the remote and on the TV itself.
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-k]');
     if (!b) return;
     const k = b.dataset.k;
+    if (k === 'power') return togglePower();
+    if (!powered) {
+      if (/^[0-9]$/.test(k)) powerOn(); // like a real set: a number wakes it from standby
+      return;
+    }
     if (/^[0-9]$/.test(k)) digit(k);
     else if (k === 'up') step(1);
     else if (k === 'down') step(-1);
@@ -294,14 +346,39 @@
   /* ---------- sizing ---------- */
 
   let measure = null;
+  /**
+   * Size the picture as large as the window allows, leaving room for the TV cabinet around it.
+   * Cabinet parts are given in % of the picture height and passed to CSS as px.
+   */
   function layout() {
-    const availW = stage.clientWidth;
-    const availH = stage.clientHeight;
+    const cs = getComputedStyle(stage);
+    const availW = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const availH = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)
+      - parseFloat(getComputedStyle(tv).marginBottom);
+    const compact = availW < 640;
     // 4:3 on wide screens; taller characters on portrait phones.
     const aspect = Math.min(4 / 3, Math.max(0.78, availW / availH));
-    let w = Math.min(availW, availH * aspect);
-    const rh = Math.max(6, Math.floor(w / aspect / ROWS));
-    w = Math.min(availW, Math.round(rh * ROWS * aspect));
+    const speaker = !compact && availW / availH > 1.62;
+    const P = compact
+      ? { pad: 2.6, bez: 1.4, ovs: 2.6, strip: 8, spk: 0, minStrip: 30 }
+      : { pad: 4.5, bez: 2, ovs: 3.6, strip: 8, spk: speaker ? 15 : 0, minStrip: 34 };
+    // total size = picture * k (+ the strip's minimum height)
+    const kx = aspect + (2 * (P.pad + P.bez + P.ovs) + (P.spk ? P.pad + P.spk : 0)) / 100;
+    const ky = 1 + (1.95 * P.pad + 2 * (P.bez + P.ovs) + P.strip) / 100;
+    let hPic = Math.min(availW / kx, availH / ky);
+    const stripShort = P.minStrip - (P.strip * hPic) / 100;
+    if (stripShort > 0) hPic = Math.min(availW / kx, (availH - stripShort) / ky);
+
+    const rh = Math.max(6, Math.floor(hPic / ROWS));
+    const u = (rh * ROWS) / 100;
+    const w = Math.round(rh * ROWS * aspect);
+    const px = (v) => Math.round(v * u) + 'px';
+    tv.style.setProperty('--pad', px(P.pad));
+    tv.style.setProperty('--bez', px(P.bez));
+    tv.style.setProperty('--ovs', px(P.ovs));
+    tv.style.setProperty('--spk', px(P.spk));
+    tv.style.setProperty('--strip', Math.max(P.minStrip, Math.round(P.strip * u)) + 'px');
+    tv.classList.toggle('has-speaker', !!P.spk);
     if (!measure) {
       measure = document.createElement('span');
       measure.className = 'measure';
@@ -325,6 +402,7 @@
   (document.fonts ? document.fonts.load('20px Bedstead') : Promise.resolve()).catch(() => {}).then(() => {
     layout();
     updateLangButton();
+    boot();
     drawHeader();
     const n = Number(location.hash.slice(1));
     go(n >= 100 && n <= 899 ? n : 100, { push: false, minWait: 900 });
