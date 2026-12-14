@@ -1,0 +1,8 @@
+# IDE
+.idea/
+*.iml
+
+# Reference screenshots (third-party TV captures, kept local only)
+htv-teletext.png
+teltext1.webp
+teltext2.jpg

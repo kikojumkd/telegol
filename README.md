@@ -1,0 +1,48 @@
+# TELEGOL
+
+Live football scores and tables in the style of 1990s TV teletext. It is plain HTML, CSS and JavaScript, with no build step and no dependencies.
+
+## Run it
+
+Serve the folder with any static web server, for example:
+
+```sh
+npx serve .            # or
+python -m http.server
+```
+
+Then open the printed URL. Opening `index.html` straight from disk mostly works too, but some browsers block the font when the page is loaded from `file://`.
+
+## Pages
+
+| Page | Content |
+|------|---------|
+| 100 | Main index, with in-play matches |
+| 199 | Help and keys |
+| 300 | Football index |
+| 301 | Matches in play right now, all leagues |
+| 302 | All matches on a day (red/green change the day) |
+| x10 | League scores with scorers (red/green change the matchday) |
+| x11 | League table |
+
+Leagues: 310 Premier League, 320 La Liga, 330 Serie A, 340 Bundesliga, 350 Ligue 1, 360 Champions League, 370 Europa League, 380 Championship. To add a league, add a line to `LEAGUES` in `js/data.js`.
+
+## Controls
+
+- Digits `0`-`9`: type a page number. You can also click any page number on screen.
+- Up/Down: next/previous page. Left/Right: previous/next subpage.
+- `R` `G` `Y` `C`: the coloured fastext links on the bottom row.
+- `H`: hold the page. `S`: scanlines on/off. `I`: index.
+- The remote control under the screen does the same things.
+- URLs like `/#310` link straight to a page.
+
+## How it works
+
+- `js/teletext.js`: a 40×25 character screen with the 8 teletext colours, double-height rows, flashing text and block-mosaic banners built from Unicode sextant characters.
+- `js/data.js`: reads ESPN's public JSON scoreboard and standings feeds. These need no key and allow browser requests. Responses are cached for a short time.
+- `js/pages.js`: the page layouts.
+- `js/app.js`: navigation, the rolling page counter in the header, subpage rotation and auto refresh. Pages with live matches refresh every 30 seconds.
+
+The font is [Bedstead](https://bjh21.me.uk/bedstead/), a public-domain copy of the SAA5050 teletext character set.
+
+The ESPN feeds are unofficial and may change without notice. If you need a guaranteed source, swap the fetch calls in `js/data.js` for a paid API.

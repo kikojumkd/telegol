@@ -1,0 +1,139 @@
+@font-face {
+  font-family: 'Bedstead';
+  src: url('../fonts/bedstead.otf') format('opentype');
+  font-display: block;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #0b0b0b;
+  color: #fff;
+  font-family: 'Bedstead', monospace;
+  overflow: hidden;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+/* ---------- the TV screen ---------- */
+
+#stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+
+.screen {
+  position: relative;
+  background: #000;
+  overflow: hidden;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px #222, 0 0 40px rgba(80, 120, 255, 0.12);
+}
+
+.row {
+  height: var(--rh);
+  font-size: var(--rh);
+  line-height: var(--rh);
+  white-space: pre;
+  width: max-content;
+  transform-origin: 0 0;
+  transform: scaleX(var(--sx));
+  font-kerning: none;
+  font-variant-ligatures: none;
+}
+.row.dh {
+  transform: scale(var(--sx), 2);
+  position: relative;
+  z-index: 1;
+}
+.row.hid { visibility: hidden; }
+
+.measure {
+  position: absolute;
+  visibility: hidden;
+  white-space: pre;
+  font-family: 'Bedstead', monospace;
+  left: -9999px;
+}
+
+/* teletext palette */
+.f-k { color: #000; } .f-r { color: #f00; } .f-g { color: #0f0; } .f-y { color: #ff0; }
+.f-b { color: #00f; } .f-m { color: #f0f; } .f-c { color: #0ff; } .f-w { color: #fff; }
+.b-r { background: #f00; } .b-g { background: #0f0; } .b-y { background: #ff0; }
+.b-b { background: #00f; } .b-m { background: #f0f; } .b-c { background: #0ff; } .b-w { background: #fff; }
+
+.fl { animation: flash 1s step-end infinite; }
+@keyframes flash { 66% { color: transparent; } }
+
+a.ln { text-decoration: none; cursor: pointer; }
+a.ln:hover { text-decoration: underline; }
+
+/* CRT feel: scanlines and a soft glow. Toggle with S. */
+.screen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background:
+    repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.28) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, 0.45) 100%);
+}
+.screen { filter: saturate(1.1); }
+body:not(.no-crt) .screen .row { text-shadow: 0 0 2px currentColor; }
+body.no-crt .screen::after { display: none; }
+
+/* ---------- remote control ---------- */
+
+.remote {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 18px;
+  padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+  background: linear-gradient(#1a1a1a, #111);
+  border-top: 1px solid #262626;
+}
+.pad { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
+
+.remote button {
+  font: inherit;
+  font-size: 15px;
+  min-width: 34px;
+  height: 30px;
+  padding: 0 7px;
+  color: #ddd;
+  background: #2a2a2a;
+  border: 1px solid #3a3a3a;
+  border-radius: 6px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.remote button:hover { background: #363636; color: #fff; }
+.remote button:active { transform: translateY(1px); }
+
+.remote .fast button { min-width: 44px; border: none; }
+.remote .red { background: #d00; }
+.remote .green { background: #0b0; }
+.remote .yellow { background: #dd0; }
+.remote .cyan { background: #0bb; }
+.remote .red:hover { background: #f22; }
+.remote .green:hover { background: #2d2; }
+.remote .yellow:hover { background: #ff2; }
+.remote .cyan:hover { background: #2dd; }
+
+@media (max-width: 520px) {
+  #stage { padding: 4px; }
+  .remote { gap: 6px 10px; }
+  .remote button { min-width: 30px; height: 34px; font-size: 14px; padding: 0 5px; }
+}
