@@ -58,6 +58,36 @@
   const kickoff = (d) => `${pad2(d.getHours())}.${pad2(d.getMinutes())}`;
   const minute = (s) => String(s || '').replace(/'/g, '').trim();
 
+  /* ---------- English-only letters ---------- */
+
+  // Names arrive with accents (Š, Ë, Ø, É...) and occasionally in Cyrillic.
+  // For now the screen shows plain A-Z only, so everything is folded to ASCII.
+  const SPECIAL = {
+    Ø: 'O', ø: 'o', Æ: 'AE', æ: 'ae', Œ: 'OE', œ: 'oe', ß: 'ss', Đ: 'D', đ: 'd', Ð: 'D', ð: 'd',
+    Ł: 'L', ł: 'l', Þ: 'TH', þ: 'th', ı: 'i', Ħ: 'H', ħ: 'h', '’': "'", '‘': "'", '´': "'", '–': '-', '—': '-',
+  };
+  const CYR = {
+    А: 'A', Б: 'B', В: 'V', Г: 'G', Д: 'D', Ѓ: 'GJ', Ђ: 'DJ', Е: 'E', Ё: 'E', Ж: 'ZH', З: 'Z', Ѕ: 'DZ', И: 'I',
+    Й: 'J', Ј: 'J', К: 'K', Л: 'L', Љ: 'LJ', М: 'M', Н: 'N', Њ: 'NJ', О: 'O', П: 'P', Р: 'R', С: 'S', Т: 'T',
+    Ќ: 'KJ', Ћ: 'C', У: 'U', Ф: 'F', Х: 'H', Ц: 'C', Ч: 'CH', Џ: 'DZ', Ш: 'SH', Щ: 'SHT', Ъ: '', Ы: 'Y',
+    Ь: '', Э: 'E', Ю: 'YU', Я: 'YA', Є: 'YE', І: 'I', Ї: 'YI', Ґ: 'G',
+  };
+  function ascii(s) {
+    let out = '';
+    for (const ch of String(s == null ? '' : s)) {
+      if (SPECIAL[ch] != null) { out += SPECIAL[ch]; continue; }
+      const up = ch.toUpperCase();
+      if (CYR[up] != null) {
+        const t = CYR[up];
+        out += ch === up ? t : t.toLowerCase();
+        continue;
+      }
+      out += ch;
+    }
+    return out.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\x20-\x7e]/g, '');
+  }
+  const NAME = (s) => ascii(s).toUpperCase();
+
   /* ================= ESPN ================= */
 
   const STATUS = {
@@ -78,13 +108,13 @@
 
   const surname = (a) => {
     const n = (a && (a.shortName || a.displayName)) || '?';
-    return n.replace(/^([A-ZÀ-Ž]\.\s*)+/u, '');
+    return ascii(n).replace(/^([A-Z]\.\s*)+/, '');
   };
 
   function espnTeam(c) {
     return {
       id: c.team.id,
-      name: (c.team.shortDisplayName || c.team.displayName || c.team.name || '').toUpperCase(),
+      name: NAME(c.team.shortDisplayName || c.team.displayName || c.team.name),
       score: c.score != null && c.score !== '' ? String(c.score) : null,
     };
   }
@@ -160,12 +190,12 @@
           for (const x of en.stats || []) s[x.name] = x.displayValue != null ? x.displayValue : x.value;
           return {
             rank: Number(s.rank) || 0,
-            name: (en.team.shortDisplayName || en.team.displayName || '').toUpperCase(),
+            name: NAME(en.team.shortDisplayName || en.team.displayName),
             p: s.gamesPlayed, w: s.wins, d: s.ties, l: s.losses, gd: s.pointDifferential, pts: s.points,
           };
         });
         entries.sort((a, b) => a.rank - b.rank);
-        return { name: (g.name || '').toUpperCase(), entries };
+        return { name: NAME(g.name), entries };
       });
       return { groups, note: '' };
     },
@@ -201,8 +231,8 @@
       date,
       state,
       status,
-      home: { id: e.idHomeTeam, name: String(e.strHomeTeam || '').toUpperCase(), score: hs != null ? String(hs) : null },
-      away: { id: e.idAwayTeam, name: String(e.strAwayTeam || '').toUpperCase(), score: as != null ? String(as) : null },
+      home: { id: e.idHomeTeam, name: NAME(e.strHomeTeam), score: hs != null ? String(hs) : null },
+      away: { id: e.idAwayTeam, name: NAME(e.strAwayTeam), score: as != null ? String(as) : null },
       goals: [],
       reds: { home: 0, away: 0 },
       round: Number(e.intRound) || null,
@@ -245,7 +275,7 @@
       const d = await getJSON(`${SDB}/lookuptable.php?l=${L.id}&s=${encodeURIComponent(season)}`, 300000);
       const entries = ((d && d.table) || []).map((t) => ({
         rank: Number(t.intRank) || 0,
-        name: String(t.strTeam || '').toUpperCase(),
+        name: NAME(t.strTeam),
         p: t.intPlayed, w: t.intWin, d: t.intDraw, l: t.intLoss,
         gd: Number(t.intGoalDifference) > 0 ? '+' + t.intGoalDifference : t.intGoalDifference,
         pts: t.intPoints,
@@ -277,6 +307,6 @@
 
   window.Data = {
     LEAGUES, scoreboard, adjacent, allLeagues, standings,
-    isoDay, parseDay, addDays, kickoff, pad2, SDB_FREE,
+    isoDay, parseDay, addDays, kickoff, pad2, SDB_FREE, ascii,
   };
 })();
